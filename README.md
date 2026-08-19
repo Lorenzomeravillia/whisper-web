@@ -1,1 +1,38 @@
 # whisper-web
+
+Interfaccia web per la trascrizione audio con [Whisper](https://github.com/openai/whisper), tramite [faster-whisper](https://github.com/SYSTRAN/faster-whisper). Permette di scegliere modello e lingua (l'italiano è selezionato di default) e funziona interamente in locale: l'audio non lascia il tuo computer.
+
+## Funzionalità
+
+- Caricamento file audio/video (drag & drop o selezione) oppure registrazione diretta dal microfono del browser
+- Scelta del modello Whisper: `tiny`, `base`, `small`, `medium`, `large-v3`
+- Scelta della lingua (oltre 20 lingue, rilevamento automatico incluso)
+- Modalità trascrizione o traduzione in inglese
+- Trascrizione live con barra di avanzamento
+- Download del risultato in `.txt`, `.srt`, `.vtt`
+
+## Requisiti
+
+- Python 3.9+
+- ~1 GB di spazio libero per il modello `small` (i modelli più grandi richiedono più spazio)
+- Non serve installare `ffmpeg`: la decodifica audio è gestita internamente da `faster-whisper`
+
+## Installazione e avvio
+
+```bash
+python -m venv .venv
+source .venv/bin/activate   # su Windows: .venv\Scripts\activate
+pip install -r requirements.txt
+
+uvicorn main:app --reload
+```
+
+Apri il browser su [http://localhost:8000](http://localhost:8000).
+
+Al primo utilizzo di un modello, questo verrà scaricato automaticamente da Hugging Face e messo in cache (in genere in `~/.cache/huggingface`); le esecuzioni successive saranno immediate.
+
+## Note
+
+- Il modello consigliato per l'italiano come compromesso tra velocità e qualità è **small**; per la massima accuratezza usa **medium** o **large-v3** (più lenti su CPU).
+- Se disponibile una GPU NVIDIA con CUDA e cuDNN configurati, l'app la userà automaticamente, altrimenti userà la CPU (quantizzazione int8).
+- I file caricati vengono cancellati automaticamente al termine della trascrizione.

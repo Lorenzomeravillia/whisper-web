@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Whisper Web · Trascrizione Audio</title>
+<link rel="stylesheet" href="/style.css" />
+</head>
+<body>
+  <div class="page">
+    <header class="header">
+      <h1>🎙️ Whisper Web</h1>
+      <p class="subtitle">Trascrizione audio con Whisper — ottimizzato per l'italiano</p>
+    </header>
+
+    <main class="card">
+      <div id="error-banner" class="banner banner-error" hidden></div>
+
+      <section id="input-section">
+        <div class="tabs">
+          <button type="button" class="tab-btn active" data-tab="upload">📁 Carica file</button>
+          <button type="button" class="tab-btn" data-tab="record">🎤 Registra audio</button>
+        </div>
+
+        <div id="tab-upload" class="tab-panel active">
+          <div id="dropzone" class="dropzone" tabindex="0" role="button" aria-label="Carica un file audio">
+            <p class="dropzone-icon">⬆️</p>
+            <p><strong>Trascina qui un file audio/video</strong> oppure clicca per selezionarlo</p>
+            <p class="hint">mp3, wav, m4a, ogg, mp4, webm... (max 300 MB)</p>
+            <input id="file-input" type="file" accept="audio/*,video/*" hidden />
+          </div>
+        </div>
+
+        <div id="tab-record" class="tab-panel">
+          <div class="record-box">
+            <button id="record-btn" type="button" class="record-btn">
+              <span class="record-dot"></span>
+              <span id="record-label">Avvia registrazione</span>
+            </button>
+            <p id="record-timer" class="record-timer">00:00</p>
+            <p class="hint">La registrazione userà il microfono del browser.</p>
+          </div>
+        </div>
+
+        <div id="file-info" class="file-info" hidden>
+          <div class="file-info-row">
+            <span id="file-name"></span>
+            <button id="clear-file-btn" type="button" class="link-btn">Rimuovi</button>
+          </div>
+          <audio id="audio-preview" controls></audio>
+        </div>
+      </section>
+
+      <section class="options">
+        <div class="option-field">
+          <label for="model-select">Modello</label>
+          <select id="model-select"></select>
+          <p id="model-hint" class="hint"></p>
+        </div>
+        <div class="option-field">
+          <label for="language-select">Lingua</label>
+          <select id="language-select"></select>
+        </div>
+        <div class="option-field">
+          <label for="task-select">Modalità</label>
+          <select id="task-select">
+            <option value="transcribe" selected>Trascrivi (lingua originale)</option>
+            <option value="translate">Traduci in inglese</option>
+          </select>
+        </div>
+      </section>
+
+      <div class="actions">
+        <button id="transcribe-btn" type="button" class="primary-btn" disabled>Trascrivi</button>
+        <button id="reset-btn" type="button" class="secondary-btn" hidden>Nuova trascrizione</button>
+      </div>
+
+      <section id="progress-wrap" class="progress-wrap" hidden>
+        <div class="progress-track">
+          <div id="progress-bar" class="progress-bar"></div>
+        </div>
+        <p id="progress-label" class="hint">In attesa...</p>
+      </section>
+
+      <section id="result-wrap" class="result-wrap" hidden>
+        <div class="result-header">
+          <h2>Trascrizione</h2>
+          <span id="detected-lang" class="badge"></span>
+        </div>
+        <textarea id="result-text" readonly placeholder="Il testo trascritto apparirà qui..."></textarea>
+        <div class="result-actions">
+          <button id="copy-btn" type="button" class="secondary-btn">📋 Copia</button>
+          <button id="download-txt" type="button" class="secondary-btn">.txt</button>
+          <button id="download-srt" type="button" class="secondary-btn">.srt</button>
+          <button id="download-vtt" type="button" class="secondary-btn">.vtt</button>
+        </div>
+      </section>
+    </main>
+
+    <footer class="footer">
+      <p>Elaborazione eseguita localmente sul server · faster-whisper</p>
+    </footer>
+  </div>
+
+  <script src="/app.js"></script>
+</body>
+</html>
