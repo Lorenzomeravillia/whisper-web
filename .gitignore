@@ -5,3 +5,4 @@ venv/
 uploads/*
 !uploads/.gitkeep
 .DS_Store
+Caddyfile

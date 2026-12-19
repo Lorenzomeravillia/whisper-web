@@ -203,7 +203,8 @@ body {
   border: 1px solid var(--border);
   background: var(--card-bg);
   color: var(--text);
-  font-size: 0.9rem;
+  /* sotto i 16px Safari iOS zooma la pagina al tocco */
+  font-size: 16px;
 }
 
 .actions {
@@ -274,7 +275,8 @@ body {
   border: 1px solid var(--border);
   background: var(--bg);
   color: var(--text);
-  font-size: 0.95rem;
+  font-family: inherit;
+  font-size: 16px;
   line-height: 1.5;
   resize: vertical;
 }

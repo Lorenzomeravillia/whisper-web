@@ -31,6 +31,22 @@ Apri il browser su [http://localhost:8000](http://localhost:8000).
 
 Al primo utilizzo di un modello, questo verrà scaricato automaticamente da Hugging Face e messo in cache (in genere in `~/.cache/huggingface`); le esecuzioni successive saranno immediate.
 
+## Deploy su un server (es. Hetzner) per usarlo da iPhone
+
+Requisiti sul server: Docker con Docker Compose, porte 80 e 443 libere e aperte nel firewall.
+
+```bash
+git clone -b claude/whisper-web-interface-xuzzdf https://github.com/Lorenzomeravillia/whisper-web.git
+cd whisper-web
+./install.sh                       # oppure: ./install.sh trascrivi.tuodominio.it
+```
+
+Lo script chiede un nome utente e una password, configura Caddy (HTTPS automatico con Let's Encrypt) e avvia tutto. Senza dominio usa l'indirizzo gratuito `whisper.<ip-con-trattini>.sslip.io`, che punta già al server. Alla fine stampa l'indirizzo da aprire su Safari.
+
+- Su un server con 4 GB di RAM sono abilitati `tiny`, `base`, `small` e `medium` (vedi `WHISPER_MODELS` in `docker-compose.yml`). Il container è limitato a 3 GB e tiene in memoria un solo modello alla volta.
+- Per aggiornare: `git pull && docker compose up -d --build`.
+- Per cambiare password: cancella `Caddyfile` e rilancia `./install.sh`.
+
 ## Note
 
 - Il modello consigliato per l'italiano come compromesso tra velocità e qualità è **small**; per la massima accuratezza usa **medium** o **large-v3** (più lenti su CPU).

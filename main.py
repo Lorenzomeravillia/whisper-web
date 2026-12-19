@@ -1,6 +1,7 @@
 """Whisper Web - interfaccia web per la trascrizione audio con faster-whisper."""
 import asyncio
 import logging
+import os
 import threading
 import time
 import uuid
@@ -32,6 +33,11 @@ MODELS = {
     "medium": {"label": "Medium", "size": "~1.5 GB", "desc": "Alta precisione, più lento"},
     "large-v3": {"label": "Large v3", "size": "~3 GB", "desc": "Massima precisione, richiede più risorse"},
 }
+
+_enabled = os.environ.get("WHISPER_MODELS")
+if _enabled:
+    _wanted = [m.strip() for m in _enabled.split(",") if m.strip()]
+    MODELS = {k: v for k, v in MODELS.items() if k in _wanted}
 
 LANGUAGES = [
     ("auto", "Rilevamento automatico"),
@@ -110,6 +116,8 @@ def get_model(model_size: str):
                     device, compute_type = "cuda", "float16"
             except Exception:
                 pass
+            # Un solo modello in memoria alla volta: sui server piccoli la RAM è il limite
+            _model_cache.clear()
             logger.info("Caricamento modello '%s' su %s (%s)", model_size, device, compute_type)
             _model_cache[model_size] = WhisperModel(model_size, device=device, compute_type=compute_type)
         return _model_cache[model_size]

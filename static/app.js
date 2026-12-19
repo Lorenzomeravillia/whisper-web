@@ -174,7 +174,9 @@
       state.mediaRecorder.addEventListener("stop", () => {
         stream.getTracks().forEach((track) => track.stop());
         const blob = new Blob(state.recordedChunks, { type: state.mediaRecorder.mimeType || "audio/webm" });
-        const file = new File([blob], `registrazione-${Date.now()}.webm`, { type: blob.type });
+        // Safari su iPhone registra in mp4/AAC, non in webm
+        const ext = blob.type.includes("mp4") ? "m4a" : "webm";
+        const file = new File([blob], `registrazione-${Date.now()}.${ext}`, { type: blob.type });
         setFile(file);
       });
       state.mediaRecorder.start();

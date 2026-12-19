@@ -1,0 +1,28 @@
+services:
+  whisper:
+    build: .
+    restart: unless-stopped
+    environment:
+      # large-v3 escluso: non sta in 4 GB di RAM insieme a n8n
+      - WHISPER_MODELS=tiny,base,small,medium
+    volumes:
+      - whisper_models:/models
+    mem_limit: 3g
+
+  caddy:
+    image: caddy:2
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      - whisper
+
+volumes:
+  whisper_models:
+  caddy_data:
+  caddy_config:
