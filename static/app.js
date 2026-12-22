@@ -43,6 +43,8 @@
     recordTimerInterval: null,
   };
 
+  const JOB_KEY = "whisper-job";
+
   let MODEL_META = {};
   let LANGUAGE_NAMES = {};
 
@@ -222,6 +224,7 @@
   }
 
   function fullReset() {
+    localStorage.removeItem(JOB_KEY);
     clearFile();
     resetResultUI();
     els.resetBtn.hidden = true;
@@ -253,6 +256,7 @@
       }
       const data = await res.json();
       state.jobId = data.job_id;
+      localStorage.setItem(JOB_KEY, state.jobId);
       pollJob();
     } catch (err) {
       showError(err.message || "Errore durante l'invio del file");
@@ -298,16 +302,35 @@
         } else if (job.status === "error") {
           clearInterval(state.pollTimer);
           els.progressWrap.hidden = true;
+          localStorage.removeItem(JOB_KEY);
           showError(job.error || "Si è verificato un errore durante la trascrizione");
           els.transcribeBtn.disabled = false;
         }
       } catch (err) {
         clearInterval(state.pollTimer);
+        localStorage.removeItem(JOB_KEY);
         showError(err.message);
         els.progressWrap.hidden = true;
         els.transcribeBtn.disabled = false;
       }
     }, 1000);
+  }
+
+  // Safari può scaricare la pagina durante una trascrizione lunga: alla riapertura si riprende
+  async function resumeJob() {
+    const jobId = localStorage.getItem(JOB_KEY);
+    if (!jobId) return;
+    const res = await fetch(`/api/jobs/${jobId}`);
+    if (!res.ok) {
+      localStorage.removeItem(JOB_KEY);
+      return;
+    }
+    state.jobId = jobId;
+    els.transcribeBtn.hidden = true;
+    els.resetBtn.hidden = false;
+    els.progressWrap.hidden = false;
+    els.progressLabel.textContent = "Riprendo la trascrizione...";
+    pollJob();
   }
 
   function setupDownloadLinks() {
@@ -336,5 +359,5 @@
     }
   });
 
-  loadMeta().catch((err) => showError(err.message));
+  loadMeta().then(resumeJob).catch((err) => showError(err.message));
 })();

@@ -1,5 +1,6 @@
 """Whisper Web - interfaccia web per la trascrizione audio con faster-whisper."""
 import asyncio
+import itertools
 import logging
 import os
 import threading
@@ -11,6 +12,7 @@ from pathlib import Path
 from typing import Optional
 
 import av
+import numpy as np
 from fastapi import FastAPI, File, Form, HTTPException, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import PlainTextResponse
@@ -25,7 +27,11 @@ UPLOAD_DIR = BASE_DIR / "uploads"
 UPLOAD_DIR.mkdir(exist_ok=True)
 
 MAX_UPLOAD_BYTES = 300 * 1024 * 1024  # 300 MB
-JOB_TTL_SECONDS = 60 * 60  # 1 ora
+JOB_TTL_SECONDS = 24 * 60 * 60  # dalla fine della trascrizione
+
+SAMPLE_RATE = 16000
+CHUNK_SECONDS = 600
+CUT_WINDOW_SECONDS = 30
 
 MODELS = {
     "tiny": {"label": "Tiny", "size": "~75 MB", "desc": "Velocissimo, precisione bassa"},
@@ -89,7 +95,7 @@ class Job:
     segments: list = field(default_factory=list)
     error: Optional[str] = None
     file_path: Optional[Path] = None
-    created_at: float = field(default_factory=time.time)
+    finished_at: Optional[float] = None
 
 
 jobs: dict = {}
@@ -99,7 +105,7 @@ jobs_lock = threading.Lock()
 def _cleanup_old_jobs():
     cutoff = time.time() - JOB_TTL_SECONDS
     with jobs_lock:
-        stale = [jid for jid, j in jobs.items() if j.created_at < cutoff]
+        stale = [jid for jid, j in jobs.items() if j.finished_at and j.finished_at < cutoff]
         for jid in stale:
             jobs.pop(jid, None)
 
@@ -124,6 +130,61 @@ def get_model(model_size: str):
         return _model_cache[model_size]
 
 
+def audio_duration(path: Path) -> float:
+    with av.open(str(path), metadata_errors="ignore") as container:
+        if container.duration:
+            return container.duration / av.time_base
+        # Le registrazioni fatte dal browser spesso non dichiarano la durata
+        last = 0.0
+        for packet in container.demux(container.streams.audio[0]):
+            if packet.pts is not None:
+                last = float(packet.pts * packet.time_base)
+        return last or 1.0
+
+
+def decode_frames(container):
+    frames = container.decode(container.streams.audio[0])
+    while True:
+        try:
+            yield next(frames)
+        except StopIteration:
+            return
+        except av.error.InvalidDataError:
+            continue
+
+
+def quietest_cut(samples: np.ndarray) -> int:
+    """Indice del punto più silenzioso nella parte finale, per non tagliare una parola."""
+    step = SAMPLE_RATE // 4
+    start = len(samples) - CUT_WINDOW_SECONDS * SAMPLE_RATE
+    tail = samples[start:]
+    blocks = tail[: len(tail) // step * step].reshape(-1, step)
+    return start + int(np.argmin((blocks**2).mean(axis=1))) * step + step // 2
+
+
+def iter_chunks(path: Path):
+    """Audio mono 16 kHz a blocchi: due ore decodificate insieme superano i 2 GB di RAM."""
+    limit = CHUNK_SECONDS * SAMPLE_RATE
+    offset, size, parts = 0, 0, []
+    with av.open(str(path), metadata_errors="ignore") as container:
+        resampler = av.AudioResampler(format="s16", layout="mono", rate=SAMPLE_RATE)
+        for frame in itertools.chain(decode_frames(container), [None]):
+            if frame is not None:
+                frame.pts = None
+            for out in resampler.resample(frame):
+                parts.append(out.to_ndarray().reshape(-1).astype(np.float32) / 32768.0)
+                size += len(parts[-1])
+            if size >= limit:
+                samples = np.concatenate(parts)
+                cut = quietest_cut(samples)
+                yield offset / SAMPLE_RATE, samples[:cut]
+                offset += cut
+                parts = [samples[cut:].copy()]
+                size = len(parts[0])
+    if size:
+        yield offset / SAMPLE_RATE, np.concatenate(parts)
+
+
 def run_transcription(job_id: str, model_size: str, language: Optional[str], task: str):
     job = jobs[job_id]
     try:
@@ -133,23 +194,25 @@ def run_transcription(job_id: str, model_size: str, language: Optional[str], tas
         job.status = "processing"
         lang_arg = None if language in (None, "auto", "") else language
 
-        segments_gen, info = model.transcribe(
-            str(job.file_path),
-            language=lang_arg,
-            task=task,
-            vad_filter=True,
-            beam_size=5,
-        )
-        job.detected_language = info.language
-        duration = info.duration or 1.0
+        duration = audio_duration(job.file_path)
 
         text_parts = []
-        for seg in segments_gen:
-            cleaned = seg.text.strip()
-            text_parts.append(cleaned)
-            job.segments.append({"start": seg.start, "end": seg.end, "text": cleaned})
-            job.text = " ".join(text_parts).strip()
-            job.progress = min(99.0, (seg.end / duration) * 100)
+        for offset, samples in iter_chunks(job.file_path):
+            segments_gen, info = model.transcribe(
+                samples,
+                language=lang_arg,
+                task=task,
+                vad_filter=True,
+                beam_size=5,
+            )
+            for seg in segments_gen:
+                lang_arg = job.detected_language = info.language
+                cleaned = seg.text.strip()
+                text_parts.append(cleaned)
+                start, end = offset + seg.start, offset + seg.end
+                job.segments.append({"start": start, "end": end, "text": cleaned})
+                job.text = " ".join(text_parts).strip()
+                job.progress = min(99.0, (end / duration) * 100)
 
         job.progress = 100.0
         job.status = "done"
@@ -163,6 +226,7 @@ def run_transcription(job_id: str, model_size: str, language: Optional[str], tas
         job.status = "error"
         job.error = str(exc)
     finally:
+        job.finished_at = time.time()
         try:
             if job.file_path and job.file_path.exists():
                 job.file_path.unlink()
