@@ -45,6 +45,7 @@ Lo script chiede un nome utente e una password, configura Caddy (HTTPS automatic
 
 - Su un server con 4 GB di RAM sono abilitati `tiny`, `base`, `small` e `medium` (vedi `WHISPER_MODELS` in `docker-compose.yml`). Il container è limitato a 3 GB e tiene in memoria un solo modello alla volta.
 - Per aggiornare: `git pull && docker compose up -d --build`.
+- Se sul server gira già un Caddy in un altro progetto Docker (es. con n8n), usa `docker-compose.shared-caddy.yml` invece di `install.sh`: Whisper si aggancia alla rete di quel Caddy (variabile `CADDY_NETWORK`, default `n8n_default`) e basta aggiungere un blocco `reverse_proxy whisper:8000` al suo Caddyfile.
 - Per cambiare password: cancella `Caddyfile` e rilancia `./install.sh`.
 
 ## Note

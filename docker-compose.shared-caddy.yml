@@ -1,0 +1,23 @@
+# Variante per un server dove Caddy gira già in un altro progetto Docker
+# (es. insieme a n8n): niente Caddy proprio, ci si aggancia alla sua rete.
+services:
+  whisper:
+    build: .
+    container_name: whisper
+    restart: unless-stopped
+    environment:
+      # medium richiede uno swap di sicurezza su un server da 4 GB condiviso con n8n
+      - WHISPER_MODELS=tiny,base,small
+    volumes:
+      - whisper_models:/models
+    mem_limit: 2g
+    networks:
+      - caddy_net
+
+networks:
+  caddy_net:
+    external: true
+    name: ${CADDY_NETWORK:-n8n_default}
+
+volumes:
+  whisper_models:
