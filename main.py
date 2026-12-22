@@ -10,6 +10,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Optional
 
+import av
 from fastapi import FastAPI, File, Form, HTTPException, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import PlainTextResponse
@@ -152,6 +153,11 @@ def run_transcription(job_id: str, model_size: str, language: Optional[str], tas
 
         job.progress = 100.0
         job.status = "done"
+    except (av.error.InvalidDataError, IndexError):
+        # IndexError: contenitore valido ma senza traccia audio
+        logger.warning("File non decodificabile per il job %s", job_id)
+        job.status = "error"
+        job.error = "Il file non contiene audio leggibile. Prova con un file mp3, m4a, wav o mp4."
     except Exception as exc:  # noqa: BLE001
         logger.exception("Trascrizione fallita per il job %s", job_id)
         job.status = "error"

@@ -264,10 +264,17 @@
   function pollJob() {
     if (state.pollTimer) clearInterval(state.pollTimer);
     state.pollTimer = setInterval(async () => {
+      let res, job;
       try {
-        const res = await fetch(`/api/jobs/${state.jobId}`);
+        res = await fetch(`/api/jobs/${state.jobId}`);
+        if (res.ok) job = await res.json();
+      } catch {
+        // iOS interrompe le richieste a schermo bloccato: il server intanto continua
+        els.progressLabel.textContent = "Connessione interrotta, riprovo...";
+        return;
+      }
+      try {
         if (!res.ok) throw new Error("Job non trovato");
-        const job = await res.json();
 
         els.progressBar.style.width = `${job.progress}%`;
         els.progressLabel.textContent = `${STATUS_LABELS[job.status] || job.status} (${job.progress}%)`;
