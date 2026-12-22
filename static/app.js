@@ -125,13 +125,6 @@
   }
 
   // --- Upload / dropzone ---
-  els.dropzone.addEventListener("click", () => els.fileInput.click());
-  els.dropzone.addEventListener("keydown", (e) => {
-    if (e.key === "Enter" || e.key === " ") {
-      e.preventDefault();
-      els.fileInput.click();
-    }
-  });
   els.fileInput.addEventListener("change", () => {
     if (els.fileInput.files[0]) setFile(els.fileInput.files[0]);
   });

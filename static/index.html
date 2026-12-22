@@ -4,7 +4,7 @@
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>Whisper Web · Trascrizione Audio</title>
-<link rel="stylesheet" href="/style.css" />
+<link rel="stylesheet" href="/style.css?v=4" />
 </head>
 <body>
   <div class="page">
@@ -23,12 +23,12 @@
         </div>
 
         <div id="tab-upload" class="tab-panel active">
-          <div id="dropzone" class="dropzone" tabindex="0" role="button" aria-label="Carica un file audio">
-            <p class="dropzone-icon">⬆️</p>
-            <p><strong>Scegli un file audio/video</strong> oppure trascinalo qui</p>
-            <p class="hint">mp3, wav, m4a, ogg, mp4, webm... (max 300 MB)</p>
-            <input id="file-input" type="file" hidden />
-          </div>
+          <label id="dropzone" class="dropzone">
+            <span class="dropzone-icon">⬆️</span>
+            <span><strong>Scegli un file audio/video</strong> oppure trascinalo qui</span>
+            <span class="hint">mp3, wav, m4a, ogg, mp4, webm... (max 300 MB)</span>
+            <input id="file-input" type="file" class="visually-hidden" aria-label="Carica un file audio" />
+          </label>
         </div>
 
         <div id="tab-record" class="tab-panel">
@@ -98,10 +98,10 @@
     </main>
 
     <footer class="footer">
-      <p>Elaborazione eseguita localmente sul server · faster-whisper</p>
+      <p>Elaborazione eseguita localmente sul server · faster-whisper · versione 4</p>
     </footer>
   </div>
 
-  <script src="/app.js"></script>
+  <script src="/app.js?v=4"></script>
 </body>
 </html>

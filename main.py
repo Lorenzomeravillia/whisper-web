@@ -79,6 +79,15 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
+
+@app.middleware("http")
+async def revalidate_pages(request, call_next):
+    # Senza questo header Safari può continuare a usare la pagina precedente dopo un aggiornamento
+    response = await call_next(request)
+    response.headers.setdefault("Cache-Control", "no-cache")
+    return response
+
+
 _executor = ThreadPoolExecutor(max_workers=1)
 _model_cache = {}
 _model_lock = threading.Lock()
