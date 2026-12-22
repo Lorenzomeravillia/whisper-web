@@ -77,9 +77,9 @@
       const opt = document.createElement("option");
       opt.value = key;
       opt.textContent = `${meta.label} (${meta.size})`;
-      if (key === "small") opt.selected = true;
       els.modelSelect.appendChild(opt);
     });
+    els.modelSelect.value = "large-v3-turbo" in MODEL_META ? "large-v3-turbo" : "small";
     updateModelHint();
 
     els.languageSelect.innerHTML = "";

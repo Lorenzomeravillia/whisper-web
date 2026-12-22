@@ -6,11 +6,12 @@ services:
     container_name: whisper
     restart: unless-stopped
     environment:
-      # medium richiede uno swap di sicurezza su un server da 4 GB condiviso con n8n
-      - WHISPER_MODELS=tiny,base,small
+      - WHISPER_MODELS=tiny,base,small,large-v3-turbo
     volumes:
       - whisper_models:/models
-    mem_limit: 2g
+    # Su un server da 4 GB lascia spazio a n8n; oltre il limite usa lo swap, se presente
+    mem_limit: 2500m
+    memswap_limit: 4g
     networks:
       - caddy_net
 
